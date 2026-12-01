@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Writes package update and reboot status for the Surprise Highway Support plugins.
+# Run hourly as root from /etc/cron.d/sh-support. See server/README.md.
+set -euo pipefail
+
+out=${1:-/var/lib/sh-support/server.json}
+dir=$(dirname "$out")
+
+available=null
+security=null
+reboot=null
+packages=null
+
+if command -v apt-get >/dev/null; then
+  # Dry run against the package lists that apt-daily refreshes; installs nothing.
+  if sim=$(apt-get -s -o Debug::NoLocking=1 dist-upgrade 2>/dev/null); then
+    available=$(grep -c '^Inst ' <<<"$sim" || true)
+    security=$(grep '^Inst ' <<<"$sim" | grep -ci -- '-security' || true)
+  fi
+
+  reboot=false
+  packages='[]'
+  if [ -f /var/run/reboot-required ]; then
+    reboot=true
+    if [ -f /var/run/reboot-required.pkgs ]; then
+      # Package names are [a-z0-9.+-], so they need no JSON escaping once filtered.
+      list=$(grep -E '^[A-Za-z0-9.+:~-]+$' /var/run/reboot-required.pkgs | sort -u | sed 's/.*/"&"/' | paste -sd, - || true)
+      packages="[$list]"
+    fi
+  fi
+fi
+
+mkdir -p "$dir"
+tmp=$(mktemp "$dir/.server.json.XXXXXX")
+printf '{"checkedAt":"%s","available":%s,"security":%s,"rebootRequired":%s,"rebootPackages":%s}\n' \
+  "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$available" "$security" "$reboot" "$packages" >"$tmp"
+chmod 644 "$tmp"
+mv -f "$tmp" "$out"
