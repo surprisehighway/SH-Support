@@ -39,6 +39,7 @@ class ReportService extends Component
             'cms' => 'craft',
             'cmsVersion' => Craft::$app->getVersion(),
             'phpVersion' => PHP_VERSION,
+            'webServer' => ($_SERVER['SERVER_SOFTWARE'] ?? '') ?: null,
             'mysqlVersion' => (string)$db->getSchema()->getServerVersion(),
             'databaseDriver' => $db->getDriverLabel(),
             'php' => [

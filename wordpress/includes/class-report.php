@@ -40,6 +40,7 @@ class Report
             'cms' => 'wordpress',
             'cmsVersion' => get_bloginfo('version'),
             'phpVersion' => PHP_VERSION,
+            'webServer' => ($_SERVER['SERVER_SOFTWARE'] ?? '') ?: null,
             'mysqlVersion' => $mysqlVersion,
             'databaseDriver' => str_contains(strtolower($mysqlVersion), 'mariadb') ? 'MariaDB' : 'MySQL',
             'php' => [

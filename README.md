@@ -1,6 +1,6 @@
 # Surprise Highway Support
 
-Two small plugins, one for Craft CMS 5 and one for WordPress, that return the same JSON report about a site's runtime: CMS version, PHP version and limits, database server version, loaded PHP extensions, installed plugins, and (Craft only) the system report. The Surprise Highway hub polls this endpoint. Nothing in this repo pushes data anywhere.
+Two small plugins, one for Craft CMS 5 and one for WordPress, that return the same JSON report about a site's runtime: CMS version, PHP version and limits, web server, database server version, loaded PHP extensions, installed plugins, and (Craft only) the system report. The Surprise Highway hub polls this endpoint. Nothing in this repo pushes data anywhere.
 
 ```text
 composer.json      Craft package surprisehighway/craft-support (must stay at the root)
@@ -99,6 +99,7 @@ Every response sends `Cache-Control: no-store`.
 - `plugins[].package` is the Composer package on Craft and `null` on WordPress.
 - `plugins[].updateAvailable` is `null` on Craft. On WordPress it is the version from the existing `update_plugins` transient; the report never calls wordpress.org.
 - WordPress must-use plugins are listed with a `mu:` handle prefix and `enabled: true`.
+- `webServer` is the raw `SERVER_SOFTWARE` string (`nginx/1.24.0`, `Apache`). Apache often hides its version, and behind a proxy it names the server that runs PHP, not the public one. `null` if unset.
 - `extensions` is the list of loaded PHP extension names from `get_loaded_extensions()`, sorted case-insensitively.
 - The report never includes `phpinfo`; it exposes too much server config to redact reliably. Use Craft's Utilities > PHP Info or WordPress's Tools > Site Health > Info on the site itself.
 - `systemReport` is the Craft Utilities > System Report HTML. `null` on WordPress or if rendering fails.
@@ -112,6 +113,7 @@ Treat `systemReport` as untrusted HTML. Render them only in a sandboxed frame or
   "cms": "craft",
   "cmsVersion": "5.8.18",
   "phpVersion": "8.3.24",
+  "webServer": "nginx/1.24.0",
   "mysqlVersion": "8.0.36",
   "databaseDriver": "MySQL",
   "php": {
@@ -144,6 +146,7 @@ Treat `systemReport` as untrusted HTML. Render them only in a sandboxed frame or
   "cms": "wordpress",
   "cmsVersion": "6.8.2",
   "phpVersion": "8.2.28",
+  "webServer": "Apache",
   "mysqlVersion": "10.11.6-MariaDB-log",
   "databaseDriver": "MariaDB",
   "php": {
