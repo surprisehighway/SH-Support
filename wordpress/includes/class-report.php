@@ -10,6 +10,7 @@ class Report
 {
     public const SCHEMA_VERSION = 1;
     public const MIN_TOKEN_LENGTH = 32;
+    public const SERVER_FILE = '/var/lib/sh-support/server.json';
 
     /**
      * Returns the configured token, or null when it is missing or too short.
@@ -51,6 +52,7 @@ class Report
                 'maxInputVars' => (string) ini_get('max_input_vars'),
             ],
             'extensions' => self::extensions(),
+            'server' => self::server(),
             'plugins' => self::plugins(),
             'systemReport' => null,
             'reportedAt' => gmdate('Y-m-d\TH:i:s\Z'),
@@ -62,6 +64,65 @@ class Report
         $extensions = get_loaded_extensions();
         sort($extensions, SORT_STRING | SORT_FLAG_CASE);
         return $extensions;
+    }
+
+    private static function server(): array
+    {
+        $meminfo = self::call('file_get_contents', '/proc/meminfo') ?? '';
+        $load = self::call('sys_getloadavg');
+        $diskTotal = self::call('disk_total_space', ABSPATH);
+        $diskFree = self::call('disk_free_space', ABSPATH);
+
+        return [
+            'hostname' => self::call('gethostname'),
+            'os' => preg_match('/^PRETTY_NAME="?([^"\n]+)/m', self::call('file_get_contents', '/etc/os-release') ?? '', $m) ? $m[1] : null,
+            'kernel' => self::call('php_uname', 'r'),
+            'cpuCount' => preg_match_all('/^processor\s*:/m', self::call('file_get_contents', '/proc/cpuinfo') ?? '') ?: null,
+            'loadAverage' => is_array($load) ? array_map(fn($v) => round($v, 2), $load) : null,
+            'memoryTotal' => preg_match('/^MemTotal:\s+(\d+) kB/m', $meminfo, $m) ? (int) $m[1] * 1024 : null,
+            'memoryAvailable' => preg_match('/^MemAvailable:\s+(\d+) kB/m', $meminfo, $m) ? (int) $m[1] * 1024 : null,
+            'diskTotal' => $diskTotal === null ? null : (int) $diskTotal,
+            'diskFree' => $diskFree === null ? null : (int) $diskFree,
+            'updates' => self::updates(),
+        ];
+    }
+
+    /**
+     * Reads the file written by server/sh-support-server-report, keeping only known keys.
+     */
+    private static function updates(): ?array
+    {
+        $json = self::call('file_get_contents', self::SERVER_FILE, false, null, 0, 65536);
+        $data = is_string($json) ? json_decode($json, true) : null;
+
+        if (!is_array($data)) {
+            return null;
+        }
+
+        $checkedAt = $data['checkedAt'] ?? null;
+        $packages = $data['rebootPackages'] ?? null;
+
+        return [
+            'checkedAt' => is_string($checkedAt) && preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $checkedAt) ? $checkedAt : null,
+            'available' => is_int($data['available'] ?? null) ? $data['available'] : null,
+            'security' => is_int($data['security'] ?? null) ? $data['security'] : null,
+            'rebootRequired' => is_bool($data['rebootRequired'] ?? null) ? $data['rebootRequired'] : null,
+            'rebootPackages' => is_array($packages) ? array_values(array_filter($packages, 'is_string')) : null,
+        ];
+    }
+
+    /**
+     * Calls a PHP function that hosts may disable or that may fail (open_basedir, missing /proc), returning null instead.
+     */
+    private static function call(string $function, mixed ...$args): mixed
+    {
+        if (!function_exists($function)) {
+            return null;
+        }
+
+        $result = @$function(...$args);
+
+        return $result === false || $result === '' ? null : $result;
     }
 
     private static function plugins(): array

@@ -1,6 +1,6 @@
 # Surprise Highway Support
 
-Two small plugins, one for Craft CMS 5 and one for WordPress, that return the same JSON report about a site's runtime: CMS version, PHP version and limits, web server, database server version, loaded PHP extensions, installed plugins, and (Craft only) the system report. The Surprise Highway hub polls this endpoint. Nothing in this repo pushes data anywhere.
+Two small plugins, one for Craft CMS 5 and one for WordPress, that return the same JSON report about a site's runtime: CMS version, PHP version and limits, web server, database server version, loaded PHP extensions, server resources and pending OS updates, installed plugins, and (Craft only) the system report. The Surprise Highway hub polls this endpoint. Nothing in this repo pushes data anywhere.
 
 ```text
 composer.json      Craft package surprisehighway/craft-support (must stay at the root)
@@ -8,9 +8,10 @@ craft/src/         Craft plugin source
 craft/README.md    Craft install
 wordpress/         WordPress plugin, copied to wp-content/plugins/surprise-highway-support
 wordpress/README.md WordPress install
+server/            Optional root cron script for OS update and reboot status (see server/README.md)
 ```
 
-The Craft `composer.json` lives at the repo root because Composer VCS repositories only read the root. `wordpress/` is excluded from Composer archives and GitHub zipballs.
+The Craft `composer.json` lives at the repo root because Composer VCS repositories only read the root. `wordpress/` and `server/` are excluded from Composer archives and GitHub zipballs.
 
 The Craft plugin handle is `_surprise-highway-support`. The leading underscore makes it a Craft private plugin, which keeps it out of Plugin Store license and update checks. The WordPress plugin slug has no underscore.
 
@@ -101,6 +102,8 @@ Every response sends `Cache-Control: no-store`.
 - WordPress must-use plugins are listed with a `mu:` handle prefix and `enabled: true`.
 - `webServer` is the raw `SERVER_SOFTWARE` string (`nginx/1.24.0`, `Apache`). Apache often hides its version, and behind a proxy it names the server that runs PHP, not the public one. `null` if unset.
 - `extensions` is the list of loaded PHP extension names from `get_loaded_extensions()`, sorted case-insensitively.
+- `server` is read live on each request: `hostname`, `os` (`PRETTY_NAME` from `/etc/os-release`), `kernel`, `cpuCount`, `loadAverage` (1, 5, 15 minutes), `memoryTotal`/`memoryAvailable` and `diskTotal`/`diskFree` (bytes; disk is the partition holding the site). Each value is `null` when the host blocks it (`open_basedir`, disabled functions, no `/proc`). On managed and container hosts these can describe the host machine, not the site. Every site on a server reports the same values, so group by `hostname`.
+- `server.updates` comes from the optional cron script in `server/`: `checkedAt`, `available`, `security`, `rebootRequired`, `rebootPackages`. The whole object is `null` when the script is not installed. Treat a `checkedAt` older than a couple of hours as stale.
 - The report never includes `phpinfo`; it exposes too much server config to redact reliably. Use Craft's Utilities > PHP Info or WordPress's Tools > Site Health > Info on the site itself.
 - `systemReport` is the Craft Utilities > System Report HTML. `null` on WordPress or if rendering fails.
 - `reportedAt` is UTC ISO-8601.
@@ -124,6 +127,24 @@ Treat `systemReport` as untrusted HTML. Render them only in a sandboxed frame or
     "maxInputVars": "1000"
   },
   "extensions": ["Core", "curl", "date", "imagick", "intl", "json", "mbstring", "pdo_mysql", "Zend OPcache"],
+  "server": {
+    "hostname": "web-1",
+    "os": "Ubuntu 24.04.1 LTS",
+    "kernel": "6.8.0-48-generic",
+    "cpuCount": 2,
+    "loadAverage": [0.42, 0.31, 0.28],
+    "memoryTotal": 4110417920,
+    "memoryAvailable": 2289299456,
+    "diskTotal": 84278272000,
+    "diskFree": 51539607552,
+    "updates": {
+      "checkedAt": "2026-10-21T15:17:00Z",
+      "available": 12,
+      "security": 5,
+      "rebootRequired": true,
+      "rebootPackages": ["linux-image-6.8.0-49-generic"]
+    }
+  },
   "plugins": [
     {
       "name": "CKEditor",
@@ -157,6 +178,18 @@ Treat `systemReport` as untrusted HTML. Render them only in a sandboxed frame or
     "maxInputVars": "4000"
   },
   "extensions": ["Core", "curl", "date", "exif", "gd", "json", "mbstring", "mysqli", "Zend OPcache"],
+  "server": {
+    "hostname": "pod-123456",
+    "os": null,
+    "kernel": "5.15.0-1057-gcp",
+    "cpuCount": 8,
+    "loadAverage": [1.2, 1.05, 0.98],
+    "memoryTotal": 33671938048,
+    "memoryAvailable": 12884901888,
+    "diskTotal": 107374182400,
+    "diskFree": 64424509440,
+    "updates": null
+  },
   "plugins": [
     {
       "name": "Akismet Anti-spam",
