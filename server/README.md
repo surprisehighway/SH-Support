@@ -12,7 +12,7 @@ Pin the URL to a release tag, never `main`, since this runs as root.
 curl -fsSL https://raw.githubusercontent.com/surprisehighway/SH-Support/1.0.1/server/sh-support-server-report \
   -o /usr/local/bin/sh-support-server-report
 chmod 755 /usr/local/bin/sh-support-server-report
-echo '17 * * * * root /usr/local/bin/sh-support-server-report' > /etc/cron.d/sh-support
+echo '17 * * * * root /usr/local/bin/sh-support-server-report' | sudo tee /etc/cron.d/sh-support
 /usr/local/bin/sh-support-server-report && cat /var/lib/sh-support/server.json
 ```
 
