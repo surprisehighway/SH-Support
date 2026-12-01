@@ -1,0 +1,39 @@
+{
+  "name": "surprisehighway/craft-support",
+  "description": "Reports PHP, database, and plugin versions to the Surprise Highway hub.",
+  "type": "craft-plugin",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Surprise Highway",
+      "homepage": "https://surprisehighway.com"
+    }
+  ],
+  "require": {
+    "php": ">=8.2",
+    "craftcms/cms": "^5.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "surprisehighway\\support\\": "craft/src/"
+    }
+  },
+  "extra": {
+    "handle": "_surprise-highway-support",
+    "name": "Surprise Highway Support",
+    "developer": "Surprise Highway",
+    "developerUrl": "https://surprisehighway.com",
+    "class": "surprisehighway\\support\\Plugin"
+  },
+  "archive": {
+    "exclude": [
+      "/wordpress"
+    ]
+  },
+  "config": {
+    "allow-plugins": {
+      "craftcms/plugin-installer": true,
+      "yiisoft/yii2-composer": true
+    }
+  }
+}
