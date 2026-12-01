@@ -9,7 +9,7 @@ Debian and Ubuntu only. It runs `apt-get -s dist-upgrade`, a dry run against the
 Pin the URL to a release tag, never `main`, since this runs as root.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/surprisehighway/SH-Support/1.0.0/server/sh-support-server-report \
+curl -fsSL https://raw.githubusercontent.com/surprisehighway/SH-Support/1.0.1/server/sh-support-server-report \
   -o /usr/local/bin/sh-support-server-report
 chmod 755 /usr/local/bin/sh-support-server-report
 echo '17 * * * * root /usr/local/bin/sh-support-server-report' > /etc/cron.d/sh-support

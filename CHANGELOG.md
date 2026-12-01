@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+- Replace `phpinfo` in the report with a sorted `extensions` list of loaded PHP extensions.
+- Add `webServer` from `SERVER_SOFTWARE`.
+- Add `server` resources (hostname, OS, kernel, CPU count, load, memory, disk) and `server.updates` from the optional `server/` cron script.
+- Add a Craft plugin icon.
+
 ## 1.0.0
 
 - Initial release of the Craft and WordPress report endpoints (`schemaVersion` 1).
