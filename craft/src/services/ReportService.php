@@ -48,8 +48,8 @@ class ReportService extends Component
                 'maxExecutionTime' => (string)ini_get('max_execution_time'),
                 'maxInputVars' => (string)ini_get('max_input_vars'),
             ],
+            'extensions' => $this->extensions(),
             'plugins' => $this->plugins(),
-            'phpinfo' => $this->phpinfo(),
             'systemReport' => $this->systemReport(),
             'reportedAt' => gmdate('Y-m-d\TH:i:s\Z'),
         ];
@@ -74,36 +74,11 @@ class ReportService extends Component
         return $plugins;
     }
 
-    private function phpinfo(): ?string
+    private function extensions(): array
     {
-        if (!function_exists('phpinfo')) {
-            return null;
-        }
-
-        $level = ob_get_level();
-
-        try {
-            ob_start();
-            phpinfo(INFO_GENERAL | INFO_CREDITS | INFO_CONFIGURATION | INFO_MODULES | INFO_LICENSE);
-            $html = ob_get_clean();
-        } catch (Throwable) {
-            while (ob_get_level() > $level) {
-                ob_end_clean();
-            }
-            return null;
-        }
-
-        if (!is_string($html) || $html === '') {
-            return null;
-        }
-
-        $config = Craft::$app->getConfig();
-
-        return self::redact($html, [
-            $this->getToken(),
-            $config->getDb()->password,
-            $config->getGeneral()->securityKey,
-        ]);
+        $extensions = get_loaded_extensions();
+        sort($extensions, SORT_STRING | SORT_FLAG_CASE);
+        return $extensions;
     }
 
     private function systemReport(): ?string
@@ -121,32 +96,5 @@ class ReportService extends Component
         } finally {
             $view->setTemplateMode($oldMode);
         }
-    }
-
-    /**
-     * Replaces known secret values and credential-looking query parameters with [redacted].
-     *
-     * @param array<string|null> $secrets
-     */
-    public static function redact(string $html, array $secrets): string
-    {
-        $search = [];
-
-        foreach ($secrets as $secret) {
-            if (!is_string($secret) || $secret === '') {
-                continue;
-            }
-            $search[] = $secret;
-            $search[] = htmlspecialchars($secret, ENT_QUOTES | ENT_HTML401);
-        }
-
-        $search = array_values(array_unique($search));
-        usort($search, fn(string $a, string $b) => strlen($b) <=> strlen($a));
-
-        if ($search) {
-            $html = str_replace($search, '[redacted]', $html);
-        }
-
-        return preg_replace('/\b((?:auth|password|pass)=)[^&\s<>"\']+/i', '$1[redacted]', $html) ?? $html;
     }
 }

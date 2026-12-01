@@ -1,6 +1,6 @@
 # Surprise Highway Support
 
-Two small plugins, one for Craft CMS 5 and one for WordPress, that return the same JSON report about a site's runtime: CMS version, PHP version and limits, database server version, installed plugins, a redacted `phpinfo`, and (Craft only) the system report. The Surprise Highway hub polls this endpoint. Nothing in this repo pushes data anywhere.
+Two small plugins, one for Craft CMS 5 and one for WordPress, that return the same JSON report about a site's runtime: CMS version, PHP version and limits, database server version, loaded PHP extensions, installed plugins, and (Craft only) the system report. The Surprise Highway hub polls this endpoint. Nothing in this repo pushes data anywhere.
 
 ```text
 composer.json      Craft package surprisehighway/craft-support (must stay at the root)
@@ -99,11 +99,12 @@ Every response sends `Cache-Control: no-store`.
 - `plugins[].package` is the Composer package on Craft and `null` on WordPress.
 - `plugins[].updateAvailable` is `null` on Craft. On WordPress it is the version from the existing `update_plugins` transient; the report never calls wordpress.org.
 - WordPress must-use plugins are listed with a `mu:` handle prefix and `enabled: true`.
-- `phpinfo` is the full HTML page without the Environment and PHP Variables sections (`INFO_GENERAL | INFO_CREDITS | INFO_CONFIGURATION | INFO_MODULES | INFO_LICENSE`). The token, database password, Craft security key, WordPress keys and salts, and `auth=`/`password=`/`pass=` values are replaced with `[redacted]`. `null` if capture fails.
+- `extensions` is the list of loaded PHP extension names from `get_loaded_extensions()`, sorted case-insensitively.
+- The report never includes `phpinfo`; it exposes too much server config to redact reliably. Use Craft's Utilities > PHP Info or WordPress's Tools > Site Health > Info on the site itself.
 - `systemReport` is the Craft Utilities > System Report HTML. `null` on WordPress or if rendering fails.
 - `reportedAt` is UTC ISO-8601.
 
-Treat `phpinfo` and `systemReport` as untrusted HTML. Render them only in a sandboxed frame or as escaped source.
+Treat `systemReport` as untrusted HTML. Render them only in a sandboxed frame or as escaped source.
 
 ```json
 {
@@ -120,6 +121,7 @@ Treat `phpinfo` and `systemReport` as untrusted HTML. Render them only in a sand
     "maxExecutionTime": "120",
     "maxInputVars": "1000"
   },
+  "extensions": ["Core", "curl", "date", "imagick", "intl", "json", "mbstring", "pdo_mysql", "Zend OPcache"],
   "plugins": [
     {
       "name": "CKEditor",
@@ -131,7 +133,6 @@ Treat `phpinfo` and `systemReport` as untrusted HTML. Render them only in a sand
       "updateAvailable": null
     }
   ],
-  "phpinfo": "<!DOCTYPE html ...full phpinfo HTML...",
   "systemReport": "<div class=\"readable\"><h2>Application Info</h2>...</div>",
   "reportedAt": "2026-10-21T15:45:00Z"
 }
@@ -152,6 +153,7 @@ Treat `phpinfo` and `systemReport` as untrusted HTML. Render them only in a sand
     "maxExecutionTime": "300",
     "maxInputVars": "4000"
   },
+  "extensions": ["Core", "curl", "date", "exif", "gd", "json", "mbstring", "mysqli", "Zend OPcache"],
   "plugins": [
     {
       "name": "Akismet Anti-spam",
@@ -163,7 +165,6 @@ Treat `phpinfo` and `systemReport` as untrusted HTML. Render them only in a sand
       "updateAvailable": "5.4"
     }
   ],
-  "phpinfo": "<!DOCTYPE html ...full phpinfo HTML...",
   "systemReport": null,
   "reportedAt": "2026-10-21T15:45:00Z"
 }
