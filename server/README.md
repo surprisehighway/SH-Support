@@ -6,25 +6,19 @@ Debian and Ubuntu only. It runs `apt-get -s dist-upgrade`, a dry run against the
 
 ## Install
 
-Run as root (a Forge Recipe with user `root`) or over SSH as `forge`, which needs the sudo password. Every command uses `sudo` so it works either way; `/usr/local/bin` and `/etc/cron.d` are root-owned, so writing there directly as `forge` fails with `curl: (23) Failure writing output to destination`.
-
-Pin the URL to a release tag, never `main`, since this runs as root.
+As root (for example a Forge Recipe with user `root`):
 
 ```bash
-(
-set -e
-tmp=$(mktemp)
-curl -fsSL https://raw.githubusercontent.com/surprisehighway/SH-Support/1.0.2/server/sh-support-server-report -o "$tmp"
-head -1 "$tmp" | grep -q '^#!' || { echo "Download is not the script"; exit 1; }
-sudo install -o root -g root -m 755 "$tmp" /usr/local/bin/sh-support-server-report
-rm -f "$tmp"
-echo '17 * * * * root /usr/local/bin/sh-support-server-report' | sudo tee /etc/cron.d/sh-support >/dev/null
-sudo chmod 644 /etc/cron.d/sh-support
-sudo /usr/local/bin/sh-support-server-report && cat /var/lib/sh-support/server.json
-)
+bash -c "$(curl -fsSL https://github.com/surprisehighway/SH-Support/releases/latest/download/install)"
 ```
 
-The parentheses run it in a subshell, so if a step fails the install stops there and your SSH session stays open. The last command runs the script once and prints the result, so you don't wait an hour to find out it works. Rerunning the block is safe and is also how to upgrade: change the tag and run it again.
+Over SSH as `forge` (asks for the sudo password):
+
+```bash
+sudo bash -c "$(curl -fsSL https://github.com/surprisehighway/SH-Support/releases/latest/download/install)"
+```
+
+The installer ([`install`](install)) comes from the latest tagged release, never `main`. It installs the script to `/usr/local/bin`, adds `/etc/cron.d/sh-support`, runs the script once, and prints the result, so you don't wait an hour to find out it works. Rerunning it is safe and is also how to upgrade.
 
 One script per server covers every site on it.
 

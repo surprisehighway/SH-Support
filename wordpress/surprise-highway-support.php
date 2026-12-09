@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Surprise Highway Support
  * Description:       Reports PHP, database, and plugin versions to the Surprise Highway hub.
- * Version:           1.0.2
+ * Version:           1.0.3
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Surprise Highway

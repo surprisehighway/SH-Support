@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- One-line server install: `server/install` and the report script are attached to each release, and the install command always uses the latest release.
+
 ## 1.0.2
 
 - Attach a WordPress plugin zip (`surprise-highway-support.zip`) to each GitHub release.
