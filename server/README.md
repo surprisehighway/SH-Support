@@ -1,26 +1,20 @@
 # Server report script
 
-`sh-support-server-report` runs hourly as root and writes package update and reboot status to `/var/lib/sh-support/server.json`. Both plugins read that file into `server.updates`; without it, `server.updates` is `null`. Everything else in `server` is read live by PHP and needs no script.
+`sh-support-server-report` runs hourly from cron and writes package update and reboot status to `~/.sh-support/server.json` (or `/var/lib/sh-support/server.json` when installed as root). Both plugins read that file into `server.updates`; without it, `server.updates` is `null`. Everything else in `server` is read live by PHP and needs no script.
 
-Debian and Ubuntu only. It runs `apt-get -s dist-upgrade`, a dry run against the package lists that `apt-daily` already refreshes, so it installs and downloads nothing. Managed hosts such as WP Engine have no root cron; skip it there.
+Debian and Ubuntu only. It runs `apt-get -s dist-upgrade`, a dry run against the package lists that `apt-daily` already refreshes, so it installs and downloads nothing. Managed hosts such as WP Engine give no shell or cron; skip it there.
 
 ## Install
 
-As root (for example a Forge Recipe with user `root`):
+Run as the user PHP runs as, `forge` on Forge. No root or sudo needed:
 
 ```bash
 bash -c "$(curl -fsSL https://github.com/surprisehighway/SH-Support/releases/latest/download/install)"
 ```
 
-Over SSH as `forge` (asks for the sudo password):
+It installs the script to `~/.local/bin`, adds a line to that user's crontab, runs the script once, and prints the result, so you don't wait an hour to find out it works. The installer ([`install`](install)) comes from the latest tagged release, never `main`. Rerunning it is safe and is also how to upgrade.
 
-```bash
-sudo bash -c "$(curl -fsSL https://github.com/surprisehighway/SH-Support/releases/latest/download/install)"
-```
-
-The installer ([`install`](install)) comes from the latest tagged release, never `main`. It installs the script to `/usr/local/bin`, adds `/etc/cron.d/sh-support`, runs the script once, and prints the result, so you don't wait an hour to find out it works. Rerunning it is safe and is also how to upgrade.
-
-One script per server covers every site on it.
+The plugins look for the file in the home folder of the user PHP runs as. If sites on a server run as different users (Forge site isolation), either install once per user or run the same command as root (a Forge Recipe with user `root`), which writes to `/var/lib/sh-support/` instead, readable by every site.
 
 ## Output
 
@@ -31,6 +25,15 @@ One script per server covers every site on it.
 `security` counts upgrades coming from a `-security` archive. The plugins pass through only these five keys with the expected types, so nothing else written to the file reaches the hub. A `checkedAt` older than a couple of hours means the cron job stopped.
 
 ## Remove
+
+As the user that installed it:
+
+```bash
+crontab -l | grep -v sh-support-server-report | crontab -
+rm -rf ~/.local/bin/sh-support-server-report ~/.sh-support
+```
+
+For a root install:
 
 ```bash
 sudo rm -f /etc/cron.d/sh-support /usr/local/bin/sh-support-server-report

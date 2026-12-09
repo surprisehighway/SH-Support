@@ -1,24 +1,36 @@
 #!/usr/bin/env bash
 # Installs sh-support-server-report and its hourly cron job. Rerun to upgrade. See server/README.md.
-# Usage (as root, or prefix with sudo):
+# Run as the user PHP runs as (forge on Forge), or as root:
 #   bash -c "$(curl -fsSL https://github.com/surprisehighway/SH-Support/releases/latest/download/install)"
 set -euo pipefail
 
-[ "$(id -u)" -eq 0 ] || { echo "Run as root, or put sudo in front of bash." >&2; exit 1; }
 command -v apt-get >/dev/null || { echo "Debian or Ubuntu only." >&2; exit 1; }
 
-bin=/usr/local/bin/sh-support-server-report
+if [ "$(id -u)" -eq 0 ]; then
+  bin=/usr/local/bin/sh-support-server-report
+  out=/var/lib/sh-support/server.json
+else
+  bin=$HOME/.local/bin/sh-support-server-report
+  out=$HOME/.sh-support/server.json
+  mkdir -p "$(dirname "$bin")"
+fi
+
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 
-# Same release as this installer when downloaded from a release; GitHub redirects "latest" to the newest tag.
+# GitHub redirects "latest" to the newest tagged release, never main.
 curl -fsSL https://github.com/surprisehighway/SH-Support/releases/latest/download/sh-support-server-report -o "$tmp"
 head -1 "$tmp" | grep -q '^#!' || { echo "Download is not the script." >&2; exit 1; }
+install -m 755 "$tmp" "$bin"
 
-install -o root -g root -m 755 "$tmp" "$bin"
-echo "17 * * * * root $bin" >/etc/cron.d/sh-support
-chmod 644 /etc/cron.d/sh-support
+if [ "$(id -u)" -eq 0 ]; then
+  echo "17 * * * * root $bin" >/etc/cron.d/sh-support
+  chmod 644 /etc/cron.d/sh-support
+else
+  # Replace any earlier line for this script, keep the rest of the user's crontab.
+  { crontab -l 2>/dev/null | grep -vF "$bin" || true; echo "17 * * * * $bin"; } | crontab -
+fi
 
 "$bin"
-echo "Installed. First report:"
-cat /var/lib/sh-support/server.json
+echo "Installed $bin. First report ($out):"
+cat "$out"

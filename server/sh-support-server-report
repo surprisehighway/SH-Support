@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Writes package update and reboot status for the Surprise Highway Support plugins.
-# Run hourly as root from /etc/cron.d/sh-support. See server/README.md.
+# Run hourly from cron, as root or as the user PHP runs as. See server/README.md.
 set -euo pipefail
 
-out=${1:-/var/lib/sh-support/server.json}
+if [ "$(id -u)" -eq 0 ]; then default=/var/lib/sh-support/server.json; else default=$HOME/.sh-support/server.json; fi
+out=${1:-$default}
 dir=$(dirname "$out")
 
 available=null

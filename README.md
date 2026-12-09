@@ -8,7 +8,7 @@ craft/src/         Craft plugin source
 craft/README.md    Craft install
 wordpress/         WordPress plugin, copied to wp-content/plugins/surprise-highway-support
 wordpress/README.md WordPress install
-server/            Optional root cron script for OS update and reboot status (see server/README.md)
+server/            Optional cron script for OS update and reboot status (see server/README.md)
 ```
 
 The Craft `composer.json` lives at the repo root because Composer VCS repositories only read the root. `wordpress/` and `server/` are excluded from Composer archives and GitHub zipballs.

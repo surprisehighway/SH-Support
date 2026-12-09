@@ -111,7 +111,20 @@ class ReportService extends Component
      */
     private static function updates(): ?array
     {
-        $json = self::call('file_get_contents', self::SERVER_FILE, false, null, 0, 65536);
+        // A root install writes SERVER_FILE; a non-root install writes to the home of the user PHP runs as.
+        $files = [self::SERVER_FILE];
+        $user = function_exists('posix_geteuid') ? self::call('posix_getpwuid', posix_geteuid()) : null;
+        if (is_array($user) && !empty($user['dir'])) {
+            $files[] = $user['dir'] . '/.sh-support/server.json';
+        }
+
+        $json = null;
+        foreach ($files as $file) {
+            $json = self::call('file_get_contents', $file, false, null, 0, 65536);
+            if (is_string($json)) {
+                break;
+            }
+        }
         $data = is_string($json) ? json_decode($json, true) : null;
 
         if (!is_array($data)) {

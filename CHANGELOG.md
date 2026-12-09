@@ -3,6 +3,7 @@
 ## 1.0.3
 
 - One-line server install: `server/install` and the report script are attached to each release, and the install command always uses the latest release.
+- The server script no longer needs root. Installed as the PHP user, it writes `~/.sh-support/server.json`, and both plugins read it from the PHP user's home folder when `/var/lib/sh-support/server.json` is missing.
 
 ## 1.0.2
 
