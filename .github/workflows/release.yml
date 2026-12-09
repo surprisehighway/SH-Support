@@ -1,0 +1,28 @@
+name: Release
+
+on:
+  push:
+    tags: ['*']
+
+permissions:
+  contents: write
+
+jobs:
+  wordpress-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The zip's top folder must match the plugin slug so WordPress installs it to plugins/surprise-highway-support/.
+      - name: Build plugin zip
+        run: |
+          mkdir build
+          cp -r wordpress build/surprise-highway-support
+          (cd build && zip -r ../surprise-highway-support.zip surprise-highway-support)
+
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" surprise-highway-support.zip --generate-notes \
+            || gh release upload "$GITHUB_REF_NAME" surprise-highway-support.zip --clobber

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- Attach a WordPress plugin zip (`surprise-highway-support.zip`) to each GitHub release.
+- Server setup script install step works as root or as `forge` via sudo.
+
 ## 1.0.1
 
 - Replace `phpinfo` in the report with a sorted `extensions` list of loaded PHP extensions.

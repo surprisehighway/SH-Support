@@ -14,7 +14,7 @@ Pin the URL to a release tag, never `main`, since this runs as root.
 (
 set -e
 tmp=$(mktemp)
-curl -fsSL https://raw.githubusercontent.com/surprisehighway/SH-Support/1.0.1/server/sh-support-server-report -o "$tmp"
+curl -fsSL https://raw.githubusercontent.com/surprisehighway/SH-Support/1.0.2/server/sh-support-server-report -o "$tmp"
 head -1 "$tmp" | grep -q '^#!' || { echo "Download is not the script"; exit 1; }
 sudo install -o root -g root -m 755 "$tmp" /usr/local/bin/sh-support-server-report
 rm -f "$tmp"

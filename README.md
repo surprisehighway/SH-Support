@@ -25,6 +25,8 @@ Releases are git tags shared by both plugins, for example `1.0.1`. Do not add a 
 2. Add a `CHANGELOG.md` entry.
 3. Commit, tag, and push the tag: `git tag 1.0.1 && git push origin main 1.0.1`.
 
+Pushing a tag runs `.github/workflows/release.yml`, which creates the GitHub release and attaches `surprise-highway-support.zip` (the WordPress plugin, ready for Plugins > Add New > Upload).
+
 ## Packagist
 
 Craft sites install from [Packagist](https://packagist.org) so they need no `repositories` entry and no GitHub token. One-time setup, after the first tag is pushed:
