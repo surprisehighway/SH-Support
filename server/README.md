@@ -12,6 +12,12 @@ Run as the user PHP runs as, `forge` on Forge. No root or sudo needed:
 bash -c "$(curl -fsSL https://github.com/surprisehighway/SH-Support/releases/latest/download/install)"
 ```
 
+**Use the PHP user.** The plugins only find the report in the home folder of the user PHP runs as; installed under any other user, `server.updates` stays `null`. On Forge that is `forge` unless the site uses site isolation, where each site runs as its own user. To check, list the PHP-FPM worker users on the server:
+
+```bash
+ps -eo user=,args= | grep '[p]hp-fpm: pool' | awk '{print $1}' | sort -u
+```
+
 It installs the script to `~/.local/bin`, adds a line to that user's crontab, runs the script once, and prints the result, so you don't wait an hour to find out it works. The installer ([`install`](install)) comes from the latest tagged release, never `main`. Rerunning it is safe and is also how to upgrade.
 
 The plugins look for the file in the home folder of the user PHP runs as. If sites on a server run as different users (Forge site isolation), either install once per user or run the same command as root (a Forge Recipe with user `root`), which writes to `/var/lib/sh-support/` instead, readable by every site.
