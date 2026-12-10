@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4
+
+- Add `server.bootedAt`, the time of the last reboot, read live from `/proc/uptime`.
+
 ## 1.0.3
 
 - One-line server install: `server/install` and the report script are attached to each release, and the install command always uses the latest release.

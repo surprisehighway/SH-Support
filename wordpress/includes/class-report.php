@@ -77,6 +77,7 @@ class Report
             'hostname' => self::call('gethostname'),
             'os' => preg_match('/^PRETTY_NAME="?([^"\n]+)/m', self::call('file_get_contents', '/etc/os-release') ?? '', $m) ? $m[1] : null,
             'kernel' => self::call('php_uname', 'r'),
+            'bootedAt' => preg_match('/^(\d+)/', self::call('file_get_contents', '/proc/uptime') ?? '', $m) ? gmdate('Y-m-d\TH:i:s\Z', time() - (int) $m[1]) : null,
             'cpuCount' => preg_match_all('/^processor\s*:/m', self::call('file_get_contents', '/proc/cpuinfo') ?? '') ?: null,
             'loadAverage' => is_array($load) ? array_map(fn($v) => round($v, 2), $load) : null,
             'memoryTotal' => preg_match('/^MemTotal:\s+(\d+) kB/m', $meminfo, $m) ? (int) $m[1] * 1024 : null,

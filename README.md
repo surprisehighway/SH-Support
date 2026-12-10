@@ -104,7 +104,7 @@ Every response sends `Cache-Control: no-store`.
 - WordPress must-use plugins are listed with a `mu:` handle prefix and `enabled: true`.
 - `webServer` is the raw `SERVER_SOFTWARE` string (`nginx/1.24.0`, `Apache`). Apache often hides its version, and behind a proxy it names the server that runs PHP, not the public one. `null` if unset.
 - `extensions` is the list of loaded PHP extension names from `get_loaded_extensions()`, sorted case-insensitively.
-- `server` is read live on each request: `hostname`, `os` (`PRETTY_NAME` from `/etc/os-release`), `kernel`, `cpuCount`, `loadAverage` (1, 5, 15 minutes), `memoryTotal`/`memoryAvailable` and `diskTotal`/`diskFree` (bytes; disk is the partition holding the site). Each value is `null` when the host blocks it (`open_basedir`, disabled functions, no `/proc`). On managed and container hosts these can describe the host machine, not the site. Every site on a server reports the same values, so group by `hostname`.
+- `server` is read live on each request: `hostname`, `os` (`PRETTY_NAME` from `/etc/os-release`), `kernel`, `bootedAt` (UTC ISO-8601 time of the last boot, from `/proc/uptime`), `cpuCount`, `loadAverage` (1, 5, 15 minutes), `memoryTotal`/`memoryAvailable` and `diskTotal`/`diskFree` (bytes; disk is the partition holding the site). Each value is `null` when the host blocks it (`open_basedir`, disabled functions, no `/proc`). On managed and container hosts these can describe the host machine, not the site. Every site on a server reports the same values, so group by `hostname`.
 - `server.updates` comes from the optional cron script in `server/`: `checkedAt`, `available`, `security`, `rebootRequired`, `rebootPackages`. The whole object is `null` when the script is not installed. Treat a `checkedAt` older than a couple of hours as stale.
 - The report never includes `phpinfo`; it exposes too much server config to redact reliably. Use Craft's Utilities > PHP Info or WordPress's Tools > Site Health > Info on the site itself.
 - `systemReport` is the Craft Utilities > System Report HTML. `null` on WordPress or if rendering fails.
@@ -133,6 +133,7 @@ Treat `systemReport` as untrusted HTML. Render them only in a sandboxed frame or
     "hostname": "web-1",
     "os": "Ubuntu 24.04.1 LTS",
     "kernel": "6.8.0-48-generic",
+    "bootedAt": "2026-11-18T04:12:09Z",
     "cpuCount": 2,
     "loadAverage": [0.42, 0.31, 0.28],
     "memoryTotal": 4110417920,
@@ -184,6 +185,7 @@ Treat `systemReport` as untrusted HTML. Render them only in a sandboxed frame or
     "hostname": "pod-123456",
     "os": null,
     "kernel": "5.15.0-1057-gcp",
+    "bootedAt": "2026-10-02T21:40:55Z",
     "cpuCount": 8,
     "loadAverage": [1.2, 1.05, 0.98],
     "memoryTotal": 33671938048,
