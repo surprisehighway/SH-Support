@@ -96,6 +96,7 @@ class ReportService extends Component
             'hostname' => self::call('gethostname'),
             'os' => preg_match('/^PRETTY_NAME="?([^"\n]+)/m', self::call('file_get_contents', '/etc/os-release') ?? '', $m) ? $m[1] : null,
             'kernel' => self::call('php_uname', 'r'),
+            'phpPackage' => self::phpPackage(),
             'bootedAt' => preg_match('/^(\d+)/', self::call('file_get_contents', '/proc/uptime') ?? '', $m) ? gmdate('Y-m-d\TH:i:s\Z', time() - (int)$m[1]) : null,
             'cpuCount' => preg_match_all('/^processor\s*:/m', self::call('file_get_contents', '/proc/cpuinfo') ?? '') ?: null,
             'loadAverage' => is_array($load) ? array_map(fn($v) => round($v, 2), $load) : null,
@@ -105,6 +106,31 @@ class ReportService extends Component
             'diskFree' => $diskFree === null ? null : (int)$diskFree,
             'updates' => self::updates(),
         ];
+    }
+
+    /**
+     * Version of the Debian/Ubuntu package PHP runs from, such as "8.3.6-0ubuntu0.24.04.5" or
+     * "8.3.14-1+ubuntu24.04.1+deb.sury.org+1", read from dpkg's database. OS vendors backport security fixes without
+     * changing PHP_VERSION, so the hub needs the package version to tell a patched vendor build from an old upstream one.
+     * Null on other systems or when the file can't be read.
+     */
+    private static function phpPackage(): ?string
+    {
+        $status = self::call('file_get_contents', '/var/lib/dpkg/status');
+        if (!is_string($status)) {
+            return null;
+        }
+
+        $package = preg_quote('php' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '-common', '/');
+        foreach (preg_split('/\n\n+/', $status) as $stanza) {
+            if (preg_match('/^Package: ' . $package . '$/m', $stanza)
+                && preg_match('/^Status: install ok installed$/m', $stanza)
+                && preg_match('/^Version: ([A-Za-z0-9.+:~-]{1,100})$/m', $stanza, $m)) {
+                return $m[1];
+            }
+        }
+
+        return null;
     }
 
     /**

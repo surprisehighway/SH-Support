@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5
+
+- Add `server.phpPackage`, the version of the installed `phpX.Y-common` Debian/Ubuntu package (for example `8.3.6-0ubuntu0.24.04.5`), read from `/var/lib/dpkg/status`. OS vendors backport security fixes without changing `PHP_VERSION`, so the hub uses it to recognize patched vendor builds.
+
 ## 1.0.4
 
 - Add `server.bootedAt`, the time of the last reboot, read live from `/proc/uptime`.
