@@ -1,8 +1,12 @@
 # Changelog
 
-## 1.1.0
+## 1.1.1
 
 - Add a second endpoint, `<report URL>/files`, listing every file under the web root that PHP could run (plus `.htaccess`, `.user.ini` and `php.ini`) with its MD5, size and change time. The hub compares it with the previous list and alerts on files nobody can account for, such as a planted web shell.
+
+## 1.1.0
+
+- Same code as 1.0.5. It was tagged before the file list was merged; use 1.1.1.
 
 ## 1.0.5
 
