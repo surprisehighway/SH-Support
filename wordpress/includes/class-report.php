@@ -59,6 +59,71 @@ class Report
         ];
     }
 
+    /**
+     * Files PHP could run under the web root (see PublicFiles), and the version of everything that updates itself, so
+     * the hub can tell an update from a change nobody made. A separate request from the report because it reads every
+     * one of those files.
+     */
+    public static function files(): array
+    {
+        global $wp_local_package;
+
+        require_once ABSPATH . 'wp-admin/includes/plugin.php';
+
+        // The folder of the index.php answering this request, which is above ABSPATH when WordPress has its own folder.
+        $wp = realpath(ABSPATH) ?: rtrim(ABSPATH, '/');
+        $root = realpath(dirname($_SERVER['SCRIPT_FILENAME'] ?? ''));
+        if (!$root || !str_starts_with($wp . '/', rtrim($root, '/') . '/')) {
+            $root = $wp;
+        }
+
+        $components = [[
+            'type' => 'core',
+            'path' => self::public_path(ABSPATH, $root) ?? '',
+            'name' => 'WordPress',
+            'version' => get_bloginfo('version'),
+            'locale' => $wp_local_package ?? 'en_US',
+        ]];
+        foreach (get_plugins() as $file => $data) {
+            // A plugin is a folder, or a single file such as hello.php.
+            $folder = dirname($file) === '.' ? $file : dirname($file) . '/';
+            $components[] = ['type' => 'plugin', 'path' => self::public_path(WP_PLUGIN_DIR . '/' . $folder, $root), 'name' => $data['Name'] ?: $file, 'version' => $data['Version'] ?: null, 'locale' => null];
+        }
+        foreach (wp_get_themes(['errors' => null]) as $theme) {
+            $components[] = ['type' => 'theme', 'path' => self::public_path($theme->get_stylesheet_directory() . '/', $root), 'name' => $theme->get('Name') ?: $theme->get_stylesheet(), 'version' => $theme->get('Version') ?: null, 'locale' => null];
+        }
+
+        return [
+            'schemaVersion' => self::SCHEMA_VERSION,
+            'cms' => 'wordpress',
+            'cmsVersion' => get_bloginfo('version'),
+            'root' => $root,
+            'contentPath' => self::public_path(WP_CONTENT_DIR . '/', $root),
+            'components' => array_values(array_filter($components, fn($c) => $c['path'] !== null)),
+            ...PublicFiles::scan($root),
+            'reportedAt' => gmdate('Y-m-d\TH:i:s\Z'),
+        ];
+    }
+
+    /**
+     * A path as PublicFiles lists it, relative to the web root, or null when it is somewhere else.
+     */
+    private static function public_path(string $path, string $root): ?string
+    {
+        // ABSPATH is resolved first because PHP resolves links in __DIR__ but not always in SCRIPT_FILENAME.
+        $path = wp_normalize_path($path);
+        $abspath = wp_normalize_path(ABSPATH);
+        if (str_starts_with($path, $abspath)) {
+            $path = trailingslashit(realpath(ABSPATH) ?: ABSPATH) . substr($path, strlen($abspath));
+        } else {
+            $parent = realpath(dirname($path));
+            $path = $parent ? $parent . '/' . basename($path) . (str_ends_with($path, '/') ? '/' : '') : $path;
+        }
+        $root = trailingslashit($root);
+
+        return str_starts_with($path, $root) ? substr($path, strlen($root)) : null;
+    }
+
     private static function extensions(): array
     {
         $extensions = get_loaded_extensions();
