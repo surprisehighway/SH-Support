@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Surprise Highway Support
  * Description:       Reports PHP, database, and plugin versions to the Surprise Highway hub.
- * Version:           1.0.5
+ * Version:           1.1.1
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Surprise Highway
@@ -22,6 +22,7 @@ if (defined('SH_SUPPORT_LOADED')) {
 }
 define('SH_SUPPORT_LOADED', true);
 
+require_once __DIR__ . '/includes/class-public-files.php';
 require_once __DIR__ . '/includes/class-report.php';
 require_once __DIR__ . '/includes/class-rest.php';
 

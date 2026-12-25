@@ -5,6 +5,7 @@ namespace surprisehighway\support\controllers;
 use Craft;
 use craft\web\Controller;
 use surprisehighway\support\Plugin;
+use surprisehighway\support\services\ReportService;
 use Throwable;
 use yii\web\Response;
 
@@ -12,6 +13,7 @@ class ReportController extends Controller
 {
     protected array|bool|int $allowAnonymous = [
         'index' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
+        'files' => self::ALLOW_ANONYMOUS_LIVE | self::ALLOW_ANONYMOUS_OFFLINE,
     ];
 
     /**
@@ -20,6 +22,19 @@ class ReportController extends Controller
     public $enableCsrfValidation = false;
 
     public function actionIndex(): Response
+    {
+        return $this->answer(fn(ReportService $service) => $service->build());
+    }
+
+    public function actionFiles(): Response
+    {
+        return $this->answer(fn(ReportService $service) => $service->files());
+    }
+
+    /**
+     * @param callable(ReportService): array $build
+     */
+    private function answer(callable $build): Response
     {
         $this->response->getHeaders()->set('Cache-Control', 'no-store');
 
@@ -41,7 +56,7 @@ class ReportController extends Controller
         }
 
         try {
-            $report = $service->build();
+            $report = $build($service);
         } catch (Throwable $e) {
             Craft::error($e, __METHOD__);
             return $this->error(500, 'reportFailed');

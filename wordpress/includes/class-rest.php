@@ -22,9 +22,24 @@ class Rest
             // Token checks live in handle() so errors keep the {"error":"..."} shape.
             'permission_callback' => '__return_true',
         ]);
+        register_rest_route(self::NAMESPACE, '/report/files', [
+            'methods' => 'GET',
+            'callback' => [self::class, 'handle_files'],
+            'permission_callback' => '__return_true',
+        ]);
     }
 
     public static function handle(WP_REST_Request $request): WP_REST_Response
+    {
+        return self::answer($request, [Report::class, 'build']);
+    }
+
+    public static function handle_files(WP_REST_Request $request): WP_REST_Response
+    {
+        return self::answer($request, [Report::class, 'files']);
+    }
+
+    private static function answer(WP_REST_Request $request, callable $build): WP_REST_Response
     {
         $token = Report::token();
 
@@ -39,7 +54,7 @@ class Rest
         }
 
         try {
-            return self::respond(Report::build(), 200);
+            return self::respond($build(), 200);
         } catch (Throwable $e) {
             error_log('Surprise Highway Support: ' . $e->getMessage());
             return self::respond(['error' => 'reportFailed'], 500);

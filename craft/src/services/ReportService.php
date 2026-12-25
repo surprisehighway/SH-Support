@@ -58,6 +58,26 @@ class ReportService extends Component
         ];
     }
 
+    /**
+     * Files PHP could run under the web root (see PublicFiles). A separate request from the report because it reads
+     * every one of them.
+     */
+    public function files(): array
+    {
+        // The folder of the index.php answering this request.
+        $root = realpath(dirname($_SERVER['SCRIPT_FILENAME'] ?? '')) ?: Craft::getAlias('@webroot');
+
+        return [
+            'schemaVersion' => self::SCHEMA_VERSION,
+            'cms' => 'craft',
+            'cmsVersion' => Craft::$app->getVersion(),
+            'root' => $root,
+            'components' => [],
+            ...PublicFiles::scan($root),
+            'reportedAt' => gmdate('Y-m-d\TH:i:s\Z'),
+        ];
+    }
+
     private function plugins(): array
     {
         $plugins = [];

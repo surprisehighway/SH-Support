@@ -44,6 +44,8 @@ Until the package is on Packagist, Craft sites add the public repo as a `vcs` re
 | Craft | `https://example.com/actions/_surprise-highway-support/report` |
 | WordPress | `https://example.com/wp-json/surprise-highway-support/v1/report` |
 
+Add `/files` to either URL for the [public file list](#public-file-list).
+
 Craft sites that change the `actionTrigger` config setting use that trigger in place of `actions`.
 
 ## Token
@@ -211,6 +213,36 @@ Treat `systemReport` as untrusted HTML. Render them only in a sandboxed frame or
   "reportedAt": "2026-10-21T15:45:00Z"
 }
 ```
+
+## Public file list
+
+`GET <report URL>/files`, with the same token, errors and headers as the report. It lists what PHP could run under the web root (the folder of the `index.php` answering the request, linked folders included), so the hub can alert when a file appears or changes. Nothing is stored on the site.
+
+```json
+{
+  "schemaVersion": 1,
+  "cms": "wordpress",
+  "cmsVersion": "6.8.2",
+  "root": "/home/forge/example.com/public",
+  "contentPath": "wp-content/",
+  "components": [
+    {"type": "core", "path": "", "name": "WordPress", "version": "6.8.2", "locale": "en_US"},
+    {"type": "plugin", "path": "wp-content/plugins/akismet/", "name": "Akismet Anti-spam", "version": "5.3.7", "locale": null}
+  ],
+  "complete": true,
+  "inert": 14,
+  "files": {
+    ".htaccess": ["9dd4e461268c8034f5c8564e155c67a6", 523, 1798001772],
+    "index.php": ["926dd0f95df723f9ed934eb058882cc8", 405, 1798001772]
+  },
+  "reportedAt": "2026-12-23T05:20:00Z"
+}
+```
+
+- `files` maps each path to its MD5, size in bytes and change time (ctime, Unix seconds). It covers PHP extensions in any case, names such as `shell.php.jpg`, `.htaccess`, `.user.ini` and `php.ini`. All `null` means a file or folder PHP can't read.
+- `inert` counts PHP files left out because they do nothing when requested: empty, only comments ("Silence is golden"), or data behind an opening `exit`.
+- `complete` is `false` when listing took over 25 seconds. The list is then partial and must not be compared.
+- `components` (empty on Craft) gives the version of WordPress and each plugin and theme, so a change that came with an update can be told from one that didn't. `contentPath` is WordPress only.
 
 ## Out of scope
 
